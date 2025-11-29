@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Password Strength Checker</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: #e8d8c3; /* light coffee */
+        margin: 0;
+        padding: 0;
+    }
+
+    .container {
+        max-width: 480px;
+        margin: 60px auto;
+        background: #fff7ee;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 5px 18px rgba(0,0,0,0.15);
+        border-left: 7px solid #5d4037; /* chocolate */
+    }
+
+    h2 {
+        text-align: center;
+        color: #4e342e;
+        margin-bottom: 15px;
+    }
+
+    label {
+        font-weight: bold;
+        display: block;
+        margin-bottom: 8px;
+        color: #4e342e;
+    }
+
+    input {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 2px solid #ccb39c; 
+        margin-bottom: 12px;
+        font-size: 15px;
+        background: #fff;
+    }
+
+    button {
+        width: 100%;
+        padding: 12px;
+        background: #5d4037;
+        border: none;
+        color: white;
+        font-size: 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-bottom: 12px;
+    }
+
+    .strength-bar {
+        height: 12px;
+        width: 100%;
+        background: #d7c7b8;
+        border-radius: 6px;
+        overflow: hidden;
+        margin-top: 8px;
+    }
+
+    .strength-fill {
+        height: 100%;
+        width: 0%;
+        background: #8d6e63;
+        transition: width 0.3s;
+    }
+
+    .status {
+        margin-top: 10px;
+        font-weight: bold;
+        color: #4e342e;
+        font-size: 16px;
+    }
+
+    .points {
+        margin-top: 5px;
+        font-size: 15px;
+        color: #3e2723;
+    }
+
+    .suggestions {
+        background: #faefe3;
+        padding: 10px;
+        margin-top: 15px;
+        border-left: 4px solid #8d6e63;
+        border-radius: 8px;
+        color: #4e342e;
+        font-size: 14px;
+        display: none;
+    }
+
+    .ok { color: green; }
+    .notok { color: red; }
+
+    .criteria div {
+        font-size: 14px;
+        color: #444;
+        margin: 3px 0;
+    }
+</style>
+</head>
+<body>
+
+<!-- 🎊 CONFETTI LIBRARY 🎊 -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<div class="container">
+    <h2>Password Strength Checker</h2>
+
+    <label>Enter Password</label>
+    <input type="password" id="password" placeholder="Type a password...">
+
+    <button onclick="checkStrength()">Check Strength</button>
+
+    <div class="strength-bar">
+        <div id="strength-fill" class="strength-fill"></div>
+    </div>
+
+    <div class="status" id="strength-status">Strength: —</div>
+    <div class="points" id="points">Points: 0/10</div>
+
+    <div class="criteria">
+        <div id="c1">• Minimum 8 characters</div>
+        <div id="c2">• Contains lowercase letter</div>
+        <div id="c3">• Contains uppercase letter</div>
+        <div id="c4">• Contains number</div>
+        <div id="c5">• Contains special character</div>
+    </div>
+
+    <div class="suggestions" id="suggestions-box"></div>
+
+</div>
+
+<script>
+const password = document.getElementById("password");
+const strengthFill = document.getElementById("strength-fill");
+const statusText = document.getElementById("strength-status");
+const suggestionBox = document.getElementById("suggestions-box");
+const pointsText = document.getElementById("points");
+
+const c1 = document.getElementById("c1");
+const c2 = document.getElementById("c2");
+const c3 = document.getElementById("c3");
+const c4 = document.getElementById("c4");
+const c5 = document.getElementById("c5");
+
+// ENTER key → check strength
+password.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") checkStrength();
+});
+
+// 🎊 CONFETTI BLAST
+function launchConfetti() {
+    confetti({
+        particleCount: 150,
+        spread: 80,
+        origin: { y: 0.6 }
+    });
+}
+
+function checkStrength() {
+    let value = password.value;
+    let score = 0;
+
+    const checks = [
+        value.length >= 8,
+        /[a-z]/.test(value),
+        /[A-Z]/.test(value),
+        /[0-9]/.test(value),
+        /[^A-Za-z0-9]/.test(value)
+    ];
+
+    [c1, c2, c3, c4, c5].forEach((item, index) => {
+        item.className = checks[index] ? "ok" : "notok";
+    });
+
+    score = checks.filter(c => c).length;
+    let width = (score / 5) * 100;
+    strengthFill.style.width = width + "%";
+
+    let strength = "";
+    let color = "";
+    let suggestions = [];
+    let totalPoints = score * 2;
+
+    if (score <= 1) {
+        strength = "Very Weak";
+        color = "#ff4d4d";
+
+        suggestions.push("Use at least 8–12 characters.");
+        suggestions.push("Add uppercase letters (A–Z).");
+        suggestions.push("Add numbers (0–9).");
+        suggestions.push("Add special characters (! @ # $ %).");
+    } 
+    else if (score === 2) {
+        strength = "Weak";
+        color = "#ff944d";
+
+        suggestions.push("Mix uppercase and lowercase letters.");
+        suggestions.push("Add at least one number.");
+        suggestions.push("Include special characters.");
+        suggestions.push("Increase password length to 10–12 characters.");
+    }
+    else if (score === 3) {
+        strength = "Average";
+        color = "#ffcc66";
+
+        suggestions.push("Add special characters (! @ # $ %).");
+        suggestions.push("Try adding more length (12+ characters).");
+        suggestions.push("Use a mix of letters, numbers, and symbols.");
+        suggestions.push("Avoid common words or patterns.");
+    }
+    else if (score === 4) {
+        strength = "Good";
+        color = "#99cc66";
+
+        suggestions.push("Almost strong! Add one more variation.");
+        suggestions.push("Add a symbol or increase length for extra security.");
+    }
+    else if (score === 5) {
+        strength = "Strong";
+        color = "#4caf50";
+
+        suggestions.push("Excellent! Your password is strong and secure.");
+
+        // 🎇 POPUP MESSAGE
+        alert("🎉 Congratulations! Your password is strong! 🎉");
+
+        // 🎊 FIRE CONFETTI
+        launchConfetti();
+    }
+
+    strengthFill.style.background = color;
+    statusText.textContent = "Strength: " + strength;
+    pointsText.textContent = `Points: ${totalPoints}/10`;
+
+    if (suggestions.length > 0) {
+        suggestionBox.style.display = "block";
+        suggestionBox.innerHTML = "• " + suggestions.join("<br>• ");
+    } else {
+        suggestionBox.style.display = "none";
+    }
+}
+</script>
+
+</body>
+</html>
